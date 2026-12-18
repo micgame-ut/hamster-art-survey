@@ -456,7 +456,7 @@ async function siteJoin(n, p, quiet) {
 function siteInit() {
   $("sitebox").hidden = false; $("guestbox").hidden = true;
   document.querySelector(".foot p").textContent = 'Screenshots: Steam store pages of each game, used as reference only; tap a game name to open its store page. "None of these" plus a note is always a valid answer. Your picks are saved under the name you type, and everyone with the passcode can see the tallies and names on Team results.';
-  $("siteform").addEventListener("submit", e => { e.preventDefault(); siteJoin($("sname").value, $("spass").value); });
+  $("siteform").addEventListener("submit", e => { e.preventDefault(); siteJoin($("sname").value, $("spass").value.trim()); });
   let saved = null; try { saved = JSON.parse(localStorage.getItem("artdir-site") || "null"); } catch (e) {}
   if (saved) { $("sname").value = saved.n; siteJoin(saved.n, saved.p, true); } else $("who").textContent = "Add your name below to save to the team";
   setInterval(() => { if (sid && !$("results").hidden) siteLoad(); }, 30000);
