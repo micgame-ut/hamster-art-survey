@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Art direction picker</title>
+<meta name="claude:search" content="A branching art-direction questionnaire for a space orbit-shooter game. Teammates pick visual styles for 3D models, characters, 2D art, UI, VFX, post-processing, lighting and environment, each option illustrated with screenshots from well-known games. Picking an option opens finer follow-up choices, and a results tab tallies everyone's votes. Similar to a mood board survey or style quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1fa,#110c1d);--card:light-dark(#fff,#1c1530);--ink:light-dark(#1a1426,#efe9fb);--mute:light-dark(#5d5470,#a99fbf);--line:light-dark(#ddd5ec,#33294a);--gold:#f2b705;--gold-ink:light-dark(#8a6400,#f2b705);--pink:#d63f8c;--band:#2a1748}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.05;margin:0}
+a{color:inherit}
+button{font:inherit;color:inherit}
+html{scroll-padding-top:72px}
+.scroll{overflow-x:auto}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--band);color:#f6f0ff;padding:28px 0 0;background-image:radial-gradient(1200px 300px at 80% -40%,#d63f8c66,transparent),radial-gradient(800px 260px at 0% 120%,#4b2fa866,transparent)}
+header h1{font-size:clamp(32px,5vw,52px);color:#fff}
+header p{max-width:70ch;color:#d9cdf2;margin:10px 0 0}
+.status{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin:18px 0 0;font-size:14px;color:#d9cdf2}
+.status b{color:var(--gold)}
+.meter{flex:1 1 200px;max-width:320px;height:8px;background:#ffffff22;border-radius:9px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
+.tabs{display:flex;gap:4px;margin-top:20px}
+.tabs button{background:none;border:0;padding:12px 18px;min-height:44px;cursor:pointer;color:#d9cdf2;border-radius:10px 10px 0 0;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+nav.sec{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.sec .scroll{display:flex;gap:6px;padding:10px 0}
+nav.sec a{flex:none;text-decoration:none;padding:6px 12px;border-radius:99px;border:1px solid var(--line);font-size:14px;white-space:nowrap}
+nav.sec a.done{border-color:var(--gold);color:var(--gold-ink)}
+section{padding:40px 0 8px}
+section>h2{font-size:clamp(28px,3.4vw,40px)}
+section>p.intro{color:var(--mute);margin:6px 0 0;max-width:70ch}
+.q{margin-top:28px;padding-top:4px}
+.q h3{font-size:22px}
+.q .hint{color:var(--mute);font-size:14px;margin:4px 0 0}
+.q .kind{font-size:13px;color:var(--mute);font-family:Inter,sans-serif;font-weight:400;margin-left:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px;margin-top:14px}
+.opt{position:relative;background:var(--card);border:2px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:border-color .15s,transform .15s}
+.opt:hover{border-color:color-mix(in srgb,var(--gold) 55%,var(--line))}
+.opt:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.opt.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+.opt .pic{position:relative;aspect-ratio:16/9;background:#000}
+.opt .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.opt .zoom{position:absolute;right:8px;top:8px;background:#000a;color:#fff;border:0;border-radius:8px;min-width:36px;height:36px;cursor:zoom-in;font-size:16px}
+.opt .tick{position:absolute;left:8px;top:8px;width:30px;height:30px;border-radius:50%;background:#000a;border:2px solid #fff8;display:grid;place-items:center;color:#000;font-weight:700}
+.opt.on .tick{background:var(--gold);border-color:var(--gold)}
+.opt .thumbs{display:flex;gap:6px;padding:8px 10px 0}
+.opt .thumbs button{flex:1;padding:0;border:2px solid transparent;border-radius:6px;overflow:hidden;cursor:pointer;background:none;height:40px}
+.opt .thumbs button[aria-pressed=true]{border-color:var(--gold)}
+.opt .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.opt .body{padding:10px 12px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+.opt .src{font-size:13px;color:var(--mute)}
+.opt .src a{color:var(--mute)}
+.opt b{font-size:17px}
+.opt .note{font-size:14px;color:var(--mute);margin:0}
+.opt .match{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 0}
+.opt .match span{font-size:12px;line-height:1.3;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold-ink);font-weight:600}
+.opt .match span.near{background:var(--line);color:var(--mute);font-weight:400}
+.opt .more{font-size:13px;color:var(--gold-ink);font-weight:600;margin-top:auto;padding-top:6px}
+.extra{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:flex-start}
+.none{background:var(--card);border:2px solid var(--line);border-radius:99px;padding:8px 14px;min-height:44px;cursor:pointer;font-size:14px}
+.none[aria-pressed=true]{border-color:var(--pink);color:var(--pink);font-weight:600}
+textarea{flex:1 1 280px;font:16px/1.4 Inter,sans-serif;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;resize:vertical}
+textarea:focus-visible{outline:3px solid var(--pink)}
+.sub{margin:18px 0 0 6px;padding-left:18px;border-left:3px solid var(--gold)}
+.sub>.because{font-size:13px;color:var(--gold-ink);font-weight:600;margin:0}
+.sub .q{margin-top:8px}
+.foot{padding:40px 0 60px;color:var(--mute);font-size:14px}
+.foot p{max-width:80ch}
+#results section{padding-top:30px}
+.rq{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.rq h3{font-size:19px}
+.rq .path{font-size:13px;color:var(--mute);margin:2px 0 8px}
+.row{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;font-size:14px}
+.row .bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}
+.row .bar i{display:block;height:100%;background:var(--gold)}
+.row .who{grid-column:1/-1;color:var(--mute);font-size:13px;margin-top:-4px}
+.row.top b{color:var(--gold-ink)}
+.notes{margin:10px 0 0;padding:0;list-style:none;font-size:14px}
+.notes li{border-top:1px solid var(--line);padding:6px 0}
+.notes span{color:var(--mute)}
+.empty{color:var(--mute);padding:30px 0}
+.vision{padding:40px 0 8px}
+.vision>h2,.team h2{font-size:clamp(28px,3.4vw,40px)}
+.vision>p,.team p.intro{color:var(--mute);margin:6px 0 0;max-width:72ch}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px;margin-top:14px}
+.vcard{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.vcard button.pic{all:unset;cursor:zoom-in;display:block;aspect-ratio:16/9;background:#000}
+.vcard button.pic:focus-visible{outline:3px solid var(--pink)}
+.vcard img{width:100%;height:100%;object-fit:cover;display:block}
+.vcard .vb{padding:8px 10px 10px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.vcard .vb a{font-weight:600;text-decoration:none}
+.vcard .pct{font-size:13px;color:var(--gold-ink);font-weight:600}
+.vcard .match span{font-size:11px;padding:1px 6px;border-radius:99px;background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold-ink);margin:0 3px 3px 0;display:inline-block}
+.team{margin-top:26px}
+.team h3{font-size:20px;margin-top:22px}
+table.cons{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+table.cons th{text-align:left;color:var(--mute);font-weight:600;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.cons td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.cons td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.agree{display:flex;align-items:center;gap:8px;min-width:120px}
+.agree .bar{flex:1;height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.agree .bar i{display:block;height:100%;background:var(--gold)}
+.tagx{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;white-space:nowrap}
+.tagx.ok{background:color-mix(in srgb,var(--gold) 25%,transparent);color:var(--gold-ink)}
+.tagx.split{background:color-mix(in srgb,var(--pink) 22%,transparent);color:var(--pink-ink,var(--pink))}
+.person{margin-top:18px}
+.person h4{margin:0;font-size:16px}
+.person .vgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr))}
+dialog{border:0;padding:0;background:#000;color:#fff;border-radius:12px;max-width:min(96vw,1100px);width:100%}
+dialog::backdrop{background:#000c}
+dialog img{width:100%;display:block}
+dialog .cap{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;font-size:14px;align-items:center;flex-wrap:wrap}
+dialog button{background:#ffffff22;border:0;border-radius:8px;min-height:40px;min-width:44px;padding:0 12px;cursor:pointer;color:#fff}
+.spec{position:relative;aspect-ratio:16/9;background:#140d24;background-image:radial-gradient(420px 160px at 85% -20%,#d63f8c55,transparent),radial-gradient(300px 140px at 0% 120%,#4b2fa866,transparent);color:#f6f0ff;padding:14px 16px;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow:hidden}
+.spec .t1{font-size:clamp(20px,2.4vw,27px);line-height:1.05;color:var(--gold);overflow-wrap:anywhere}
+.spec .t2{font-size:17px;line-height:1.2;color:#fff}
+.spec .t3{font-size:15px;line-height:1.25;color:#d9cdf2}
+.opt .fonts{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px 0}
+.opt .fonts button,.fcat button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:4px 10px;min-height:32px;font-size:13px;cursor:pointer}
+.opt .fonts button[aria-pressed=true],.fcat button[aria-pressed=true]{border-color:var(--gold);color:var(--gold-ink);font-weight:600}
+details.fontall{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px}
+details.fontall summary{cursor:pointer;padding:10px 0;font-weight:600;min-height:44px;display:flex;align-items:center}
+.fbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 12px}
+.fcat{display:flex;flex-wrap:wrap;gap:6px}
+.fbar input{flex:1 1 220px;font:16px Inter,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;padding-bottom:14px}
+.fcard{border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.fcard .spec,.opt .pic:has(.spec),.opt .spec{aspect-ratio:auto;min-height:130px}
+.opt .spec{padding-top:46px;min-height:170px}
+.fcard .fb{padding:8px 10px 10px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.fcard .fb b{font-size:15px}.fcard .fb small{color:var(--mute)}
+.fcard .match span{font-size:11px;padding:1px 6px;border-radius:99px;background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold-ink);margin:0 3px 3px 0;display:inline-block}
+.guest{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:30px}
+.guest h2{font-size:24px}.guest p{color:var(--mute);margin:6px 0 10px;max-width:72ch;font-size:15px}
+.grow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grow input{flex:1 1 220px;font:16px Inter,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px}
+.btn{background:var(--gold);color:#1a1426;border:0;border-radius:10px;padding:8px 16px;min-height:44px;font-weight:700;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.guest textarea{width:100%;margin-top:10px;font:13px/1.4 ui-monospace,monospace}
+.gmsg{font-size:14px;font-weight:600;color:var(--gold-ink);margin-top:8px;min-height:1.4em}
+.glist{list-style:none;padding:0;margin:10px 0 0;font-size:14px}.glist li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+.glist button{margin-left:auto;background:none;border:1px solid var(--line);border-radius:8px;min-height:36px;padding:0 10px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto}.row .bar{grid-column:1/-1;grid-row:2}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Pick the art direction</h1>
+    <p>Return of the Hamster: Roguelite needs one cohesive look. Tap every option that fits your vision; picking one opens finer choices beneath it. Screenshots are from well-known games and show a direction, not something to copy. They re-sort as you pick: each option shows the games that best match your other choices, tagged with what they match. Answers save as you go.</p>
+    <div class="status"><span id="who">Connecting…</span><span><b id="count">0</b> of <span id="total">0</span> answered</span><span class="meter"><i id="bar"></i></span></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-pick" aria-selected="true">My picks</button>
+      <button role="tab" id="tab-res" aria-selected="false">Team results</button>
+    </div>
+  </div>
+</header>
+<nav class="sec"><div class="wrap scroll" id="seclinks"></div></nav>
+<main>
+  <div id="sitebox" class="wrap" hidden><div class="guest"><h2 id="sitetitle">Who's answering?</h2><p id="sitehelp">Type your name and the team passcode so your picks save to the team results. Use the same name next time (on any device) to pick up where you left off.</p>
+    <form class="grow" id="siteform"><input id="sname" placeholder="Your name" aria-label="Your name" maxlength="40" autocomplete="name"><input id="spass" type="password" placeholder="Team passcode" aria-label="Team passcode" autocomplete="current-password"><button class="btn" id="sgo">Save my answers</button></form>
+    <div class="gmsg" id="smsg" role="status"></div></div></div>
+  <div id="pick" class="wrap"></div>
+  <div id="results" class="wrap" hidden><div id="resbody"></div>
+    <div class="guest" id="import" hidden><h2>Add a teammate's answers</h2><p>For teammates without a claude.ai account: they press "Copy my answers" at the bottom of My picks and send you the code. Paste it here and press Add; they show up in the results under their name. Adding the same name again replaces their earlier answers.</p>
+      <div class="grow"><input id="impcode" placeholder="Paste the answer code" aria-label="Answer code"><button class="btn" id="impbtn">Add</button></div><div class="gmsg" id="impmsg" role="status"></div><ul class="glist" id="glist"></ul></div>
+  </div>
+  <div id="guestbox" class="wrap"><div class="guest"><h2>No claude.ai account?</h2><p>Your picks only save in this browser. Type your name, press Copy my answers, and send the code to whoever runs the survey; they add it to the team results. You can come back, change picks and send a new code anytime.</p>
+    <div class="grow"><input id="gname" placeholder="Your name" aria-label="Your name" maxlength="40"><button class="btn" id="gcopy">Copy my answers</button></div>
+    <textarea id="gcode" rows="3" readonly hidden aria-label="Your answer code"></textarea><div class="gmsg" id="gmsg" role="status"></div></div></div>
+</main>
+<div class="wrap foot"><p>Screenshots: Steam store pages of each game, used as reference only; tap a game name to open its store page. "None of these" plus a note is always a valid answer. Your picks are saved under your account and everyone who opens this page can see the tallies and names on Team results.</p></div>
+<dialog id="lb"><img id="lbimg" alt=""><div class="cap"><span id="lbcap"></span><span><button id="lbprev" aria-label="Previous">◀</button> <button id="lbnext" aria-label="Next">▶</button> <button id="lbclose">Close</button></span></div></dialog>
+
+<script>window.SITE = { api: "https://script.google.com/macros/s/AKfycbz3R3DmTf6Peyj2_YXewoiqJieIVEcYcu8dbS9ajmlhRKNCLAXELU5VsUQbiddDhO2bnw/exec" };</script>
+<script src="games.js"></script>
+<script src="refs.js"></script>
+<script src="data.js"></script>
+<script src="fonts.js"></script>
+<script>
+{
+const S = window.SURVEY, G = window.GAMES;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const NONE = "__none";
+
+// Index every question with its parent chain so results can show where it sits.
+const Q = {};
+const index = (qs, sec, parent) => qs.forEach(q => { Q[q.id] = { q, sec, parent };
+  q.opts.forEach(o => o.sub && index(o.sub, sec, { qid: q.id, oid: o.id, label: o.label })); });
+S.forEach(s => index(s.qs, s));
+
+let state = { picks: {}, notes: {} };
+const shown = {}; // option key -> shown image name
+
+// Reference ranking: each option's pool is every screenshot tagged with it; pools are sorted by how
+// many of the person's other picks each screenshot also shows (mood and 2D/3D weigh more).
+const R = window.REFS, C = window.CURATED, TAGS = {}, POOL = {}, LABEL = {}, WEIGHT = { dir_mood: 3, dir_dim: 2 };
+for (const img in R) { TAGS[img] = new Set(R[img].split(" ")); TAGS[img].forEach(k => (POOL[k] ||= []).push(img)); }
+for (const k in POOL) { const c = C[k] || []; POOL[k].sort((a, b) => (c.includes(a) ? c.indexOf(a) : 99) - (c.includes(b) ? c.indexOf(b) : 99)); }
+const SHOW = 4;
+for (const id in Q) Q[id].q.opts.forEach(o => LABEL[id + "." + o.id] = o.label);
+let ctxKey = "", rankCache = {};
+function context(skipQ) { // active picks from other questions as [tag, weight]
+  const out = []; for (const qid in state.picks) if (qid !== skipQ) for (const oid of state.picks[qid]) if (oid !== NONE) out.push([qid + "." + oid, WEIGHT[qid] || 1]);
+  return out;
+}
+function ranked(q, o) { // pool for this option, best first, varied games in the first SHOW
+  const key = q.id + "." + o.id, sig = JSON.stringify(state.picks);
+  if (sig !== ctxKey) { ctxKey = sig; rankCache = {}; }
+  if (rankCache[key]) return rankCache[key];
+  const ctx = context(q.id), pool = POOL[key] || [];
+  const scored = pool.map((img, i) => { const hit = ctx.filter(([k]) => TAGS[img].has(k)); return { img, i, hit, s: hit.reduce((a, [, w]) => a + w, 0) }; });
+  scored.sort((a, b) => b.s - a.s || a.i - b.i);
+  const top = [], seen = new Set(), rest = [];
+  for (const r of scored) { const g = r.img.replace(/_\d+$/, ""); if (top.length < SHOW && !seen.has(g)) { top.push(r); seen.add(g); } else rest.push(r); }
+  return rankCache[key] = { list: top.concat(rest), any: ctx.length > 0 };
+}
+function chips(r, any) {
+  if (!any) return "";
+  if (!r.hit.length) return `<span class="match"><span class="near">Closest match</span></span>`;
+  return `<span class="match">${r.hit.sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => `<span>${esc(LABEL[k])}</span>`).join("")}</span>`;
+}
+// Typography: font specimens instead of screenshots, ranked against the other picks the same way.
+const FCAT = { pixel: "Pixel", sans: "Clean sans", display: "Display", rounded: "Rounded" };
+const FONTS = (window.FONTS || []).map(([name, t], i) => { const tags = new Set(); t.split(" ").forEach(p => { const [qid, os] = p.split("."); os.split("/").forEach(o => tags.add(qid + "." + o)); });
+  return { name, i, tags, cat: [...tags].find(k => k.startsWith("u_font.")).slice(7) }; });
+if (FONTS.length) { const l = document.createElement("link"); l.rel = "stylesheet";
+  l.href = "https://fonts.googleapis.com/css2?" + FONTS.map(f => "family=" + f.name.replace(/ /g, "+")).join("&") + "&display=swap"; document.head.append(l); }
+let fontCat = "all", fontsOpen = false, sample = "";
+function rankFonts(cat) {
+  const ctx = context("u_font");
+  return { any: ctx.length > 0, list: FONTS.filter(f => !cat || f.cat === cat).map(f => { const hit = ctx.filter(([k]) => f.tags.has(k)); return { f, hit, s: hit.reduce((a, [, w]) => a + w, 0) }; }).sort((a, b) => b.s - a.s || a.f.i - b.f.i) };
+}
+const specHTML = (f, cls = "") => `<div class="spec${cls}" style="font-family:'${f.name}',system-ui"><span class="t1">${esc(sample || "Return of the Hamster")}</span><span class="t2">SCORE 012,480 · WAVE 3 · ×4</span><span class="t3">Pick an upgrade: Ram Plating (+1 hull)</span></div>`;
+function fontOptHTML(q, o) {
+  const key = q.id + "." + o.id, rk = rankFonts(o.id), top = rk.list.slice(0, SHOW), cur = top.find(x => x.f.name === shown[key]) || top[0];
+  return `<div class="opt${picked(q.id, o.id) ? " on" : ""}" role="${q.multi ? "checkbox" : "radio"}" aria-checked="${picked(q.id, o.id)}" tabindex="0" data-q="${q.id}" data-o="${o.id}">
+    <div class="pic">${specHTML(cur.f)}<span class="tick">${picked(q.id, o.id) ? "✓" : ""}</span></div>
+    <div class="fonts">${top.map(x => `<button data-thumb="${key}" data-i="${esc(x.f.name)}" aria-pressed="${x === cur}">${esc(x.f.name)}</button>`).join("")}</div>
+    <div class="body"><span class="src">${esc(cur.f.name)} · Google Fonts</span>${chips(cur, rk.any)}
+    <b>${esc(o.label)}</b>${o.note ? `<p class="note">${esc(o.note)}</p>` : ""}</div></div>`;
+}
+function fontGalleryHTML() {
+  const rk = rankFonts(fontCat === "all" ? null : fontCat), cats = [["all", "All"], ...Object.entries(FCAT)];
+  return `<details class="fontall" id="fontall"${fontsOpen ? " open" : ""}><summary>Skim every font (${FONTS.length}), best match first</summary>
+    <p class="hint" style="margin:0 0 8px">Reference only: none of these is a final choice. They are sorted by how many of your other picks each one fits.</p>
+    <div class="fbar"><div class="fcat">${cats.map(([id, l]) => `<button data-fcat="${id}" aria-pressed="${fontCat === id}">${l}</button>`).join("")}</div>
+    <input data-fsample placeholder="Type your own sample text" value="${esc(sample)}" aria-label="Sample text"></div>
+    <div class="fgrid">${rk.list.map(r => `<div class="fcard">${specHTML(r.f)}<div class="fb"><b>${esc(r.f.name)}</b><small>${FCAT[r.f.cat]}</small>${rk.any ? (r.hit.length ? `<span class="match">${r.hit.sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => `<span>${esc(LABEL[k])}</span>`).join("")}</span>` : '<small>No match with your picks</small>') : ""}</div></div>`).join("")}</div></details>`;
+}
+try { const saved = JSON.parse(localStorage.getItem("artdir-draft") || "null"); if (saved) state = saved; } catch (e) {}
+const hd = window.claude?.hot?.data; if (hd?.picks) state = hd;
+
+const ref = r => { const k = r.replace(/_\d+$/, ""); return { src: "img/" + r + ".jpg", game: G[k] }; };
+const picked = (qid, oid) => (state.picks[qid] || []).includes(oid);
+
+function optHTML(q, o) {
+  const key = q.id + "." + o.id, rk = ranked(q, o), top = rk.list.slice(0, SHOW);
+  const cur = top.find(x => x.img === shown[key]) || top[0], r = ref(cur.img);
+  const thumbs = top.length > 1 ? `<div class="thumbs">${top.map((x, j) => `<button data-thumb="${key}" data-i="${x.img}" aria-pressed="${x === cur}" aria-label="Reference ${j + 1}: ${esc(ref(x.img).game.name)}"><img src="img/${x.img}.jpg" alt="" loading="lazy"></button>`).join("")}</div>` : "";
+  return `<div class="opt${picked(q.id, o.id) ? " on" : ""}" role="${q.multi ? "checkbox" : "radio"}" aria-checked="${picked(q.id, o.id)}" tabindex="0" data-q="${q.id}" data-o="${o.id}">
+    <div class="pic"><img src="${r.src}" alt="${esc(r.game.name)} screenshot" loading="lazy"><span class="tick">${picked(q.id, o.id) ? "✓" : ""}</span><button class="zoom" data-zoom="${key}" aria-label="Enlarge">⤢</button></div>
+    ${thumbs}
+    <div class="body"><span class="src"><a href="https://store.steampowered.com/app/${r.game.id}/" target="_blank" rel="noopener">${esc(r.game.name)}</a></span>${chips(cur, rk.any)}
+    <b>${esc(o.label)}</b>${o.note ? `<p class="note">${esc(o.note)}</p>` : ""}${o.sub ? `<span class="more">Opens ${o.sub.length > 1 ? o.sub.length + " follow-ups" : "a follow-up"}</span>` : ""}</div></div>`;
+}
+
+function qHTML(q) {
+  const subs = q.opts.filter(o => o.sub && picked(q.id, o.id)).map(o =>
+    `<div class="sub"><p class="because">Because you picked ${esc(o.label)}</p>${o.sub.map(qHTML).join("")}</div>`).join("");
+  return `<div class="q" id="q-${q.id}"><h3>${esc(q.q)}<span class="kind">${q.multi ? "pick any" : "pick one"}</span></h3>${q.hint ? `<p class="hint">${esc(q.hint)}</p>` : ""}
+    <div class="grid">${q.opts.map(o => q.id === "u_font" && FONTS.length ? fontOptHTML(q, o) : optHTML(q, o)).join("")}</div>${q.id === "u_font" && FONTS.length ? fontGalleryHTML() : ""}
+    <div class="extra"><button class="none" data-none="${q.id}" aria-pressed="${picked(q.id, NONE)}">None of these</button><textarea id="note-${q.id}" data-note="${q.id}" rows="1" placeholder="Note or another reference (optional)">${esc(state.notes[q.id] || "")}</textarea></div>${subs}</div>`;
+}
+
+function visibleQs() { // questions currently open, in order
+  const out = []; const walk = qs => qs.forEach(q => { out.push(q); q.opts.forEach(o => o.sub && picked(q.id, o.id) && walk(o.sub)); });
+  S.forEach(s => walk(s.qs)); return out;
+}
+
+// Vision: every screenshot scored against a set of weighted picks; best game first.
+function weightsOf(picks, acc = {}, mult = 1) {
+  for (const qid in picks || {}) for (const oid of picks[qid]) if (oid !== NONE && LABEL[qid + "." + oid]) { const k = qid + "." + oid; acc[k] = (acc[k] || 0) + (WEIGHT[qid] || 1) * mult; }
+  return acc;
+}
+function topGames(w, n) {
+  const total = Object.values(w).reduce((a, b) => a + b, 0); if (!total) return [];
+  const rows = Object.keys(TAGS).map(img => { let s = 0; const hit = []; for (const k in w) if (TAGS[img].has(k)) { s += w[k]; hit.push(k); } return { img, s, hit }; }).filter(r => r.s > 0).sort((a, b) => b.s - a.s);
+  const out = [], seen = new Set();
+  for (const r of rows) { const g = r.img.replace(/_\d+$/, ""); if (seen.has(g)) continue; seen.add(g); out.push({ ...r, pct: Math.round(r.s / total * 100) }); if (out.length >= n) break; }
+  return out;
+}
+function vcards(list, w) {
+  return `<div class="vgrid">${list.map(r => { const g = ref(r.img).game, hit = r.hit.sort((a, b) => w[b] - w[a]);
+    return `<div class="vcard"><button class="pic" data-vimg="${r.img}" aria-label="Enlarge ${esc(g.name)}"><img src="img/${r.img}.jpg" alt="${esc(g.name)} screenshot" loading="lazy"></button>
+    <div class="vb"><a href="https://store.steampowered.com/app/${g.id}/" target="_blank" rel="noopener">${esc(g.name)}</a><span class="pct">Matches ${r.pct}% of the picks</span>
+    <span class="match">${hit.slice(0, 5).map(k => `<span>${esc(LABEL[k])}</span>`).join("")}${hit.length > 5 ? `<span>+${hit.length - 5} more</span>` : ""}</span></div></div>`; }).join("")}</div>`;
+}
+function visionHTML() {
+  const w = weightsOf(state.picks), list = topGames(w, 12);
+  return `<section class="vision" id="vision"><h2>Your vision</h2><p>The games whose screenshots line up with the most of your picks, best first. Mood and 2D/3D count most. It updates as you pick.</p>${list.length ? vcards(list, w) : `<p class="empty">Pick a few options above and your closest games show up here.</p>`}</section>`;
+}
+
+function renderPick() {
+  const y = scrollY;
+  $("pick").innerHTML = S.map(s => `<section id="${s.id}"><h2>${esc(s.title)}</h2><p class="intro">${esc(s.intro)}</p>${s.qs.map(qHTML).join("")}</section>`).join("") + visionHTML();
+  scrollTo(0, y); progress();
+}
+
+function progress() {
+  const vis = visibleQs(), done = vis.filter(q => (state.picks[q.id] || []).length).length;
+  $("count").textContent = done; $("total").textContent = vis.length; $("bar").style.width = (vis.length ? done / vis.length * 100 : 0) + "%";
+  $("seclinks").innerHTML = S.map(s => { const all = vis.filter(q => Q[q.id].sec === s); const ok = all.length && all.every(q => (state.picks[q.id] || []).length);
+    return `<a href="#${s.id}" class="${ok ? "done" : ""}">${esc(s.title)}${ok ? " ✓" : ""}</a>`; }).join("") + `<a href="#vision">Your vision</a>`;
+}
+
+function clearSubs(o) { (o.sub || []).forEach(q => { const prev = state.picks[q.id] || []; delete state.picks[q.id]; q.opts.forEach(x => prev.includes(x.id) && clearSubs(x)); }); }
+
+function toggle(qid, oid) {
+  const q = Q[qid].q; let cur = state.picks[qid] || [];
+  if (oid === NONE) { q.opts.forEach(o => cur.includes(o.id) && clearSubs(o)); cur = cur.includes(NONE) ? [] : [NONE]; }
+  else if (cur.includes(oid)) { cur = cur.filter(x => x !== oid); clearSubs(q.opts.find(o => o.id === oid)); }
+  else if (q.multi) cur = cur.filter(x => x !== NONE).concat(oid);
+  else { q.opts.forEach(o => cur.includes(o.id) && clearSubs(o)); cur = [oid]; }
+  if (cur.length) state.picks[qid] = cur; else delete state.picks[qid];
+  renderPick(); save();
+  const el = document.querySelector(`.opt[data-q="${qid}"][data-o="${oid}"]`) || document.querySelector(`[data-none="${qid}"]`); el?.focus({ preventScroll: true });
+}
+
+// Lightbox over the refs of one option.
+let lb = null;
+function openLb(key) { const [qid, oid] = key.split("."); const q = Q[qid].q, o = q.opts.find(x => x.id === oid), list = ranked(q, o).list.map(x => x.img); lb = { o, list, i: Math.max(0, list.indexOf(shown[key] || list[0])), key }; drawLb(); $("lb").showModal(); }
+function drawLb() { const img = lb.list[lb.i], r = ref(img); $("lbimg").src = r.src; $("lbimg").alt = r.game.name; $("lbcap").textContent = `${lb.o.label}: ${r.game.name} (${lb.i + 1}/${lb.list.length}, best match first)`; }
+const stepLb = d => { lb.i = (lb.i + d + lb.list.length) % lb.list.length; drawLb(); };
+$("lbprev").onclick = () => stepLb(-1); $("lbnext").onclick = () => stepLb(1); $("lbclose").onclick = () => $("lb").close();
+$("lb").addEventListener("keydown", e => { if (e.key === "ArrowLeft") stepLb(-1); if (e.key === "ArrowRight") stepLb(1); });
+$("lb").addEventListener("click", e => { if (e.target === $("lb")) $("lb").close(); });
+
+const vzoom = e => { const v = e.target.closest("[data-vimg]"); if (!v) return false; const r = ref(v.dataset.vimg); lb = { o: { label: "Vision" }, list: [v.dataset.vimg], i: 0 }; drawLb(); $("lb").showModal(); return true; };
+$("results").addEventListener("click", vzoom);
+$("pick").addEventListener("click", e => {
+  const t = e.target; if (vzoom(e)) return;
+  if (t.closest("a")) return;
+  const z = t.closest("[data-zoom]"); if (z) { openLb(z.dataset.zoom); return; }
+  const th = t.closest("[data-thumb]"); if (th) { shown[th.dataset.thumb] = th.dataset.i; renderPick(); return; }
+  const fc = t.closest("[data-fcat]"); if (fc) { fontCat = fc.dataset.fcat; renderPick(); return; }
+  if (t.closest(".fontall")) return;
+  const n = t.closest("[data-none]"); if (n) { toggle(n.dataset.none, NONE); return; }
+  const o = t.closest(".opt"); if (o) toggle(o.dataset.q, o.dataset.o);
+});
+$("pick").addEventListener("keydown", e => { const o = e.target.closest?.(".opt"); if (o && e.target === o && (e.key === " " || e.key === "Enter")) { e.preventDefault(); toggle(o.dataset.q, o.dataset.o); } });
+$("pick").addEventListener("toggle", e => { if (e.target.id === "fontall") fontsOpen = e.target.open; }, true);
+$("pick").addEventListener("input", e => { if (e.target.dataset?.fsample !== undefined) { sample = e.target.value; document.querySelectorAll(".spec .t1").forEach(s => s.textContent = sample || "Return of the Hamster"); return; } const id = e.target.dataset?.note; if (!id) return; const v = e.target.value; if (v.trim()) state.notes[id] = v; else delete state.notes[id]; save(); });
+
+// Tabs.
+const tab = res => { if (res && SITE && sid) siteLoad(); $("tab-pick").setAttribute("aria-selected", !res); $("tab-res").setAttribute("aria-selected", res); $("pick").hidden = res; $("results").hidden = !res; $("guestbox").hidden = res || !!uid || !!SITE; $("seclinks").parentElement.hidden = res; if (res) renderResults(); };
+$("tab-pick").onclick = () => tab(false); $("tab-res").onclick = () => tab(true);
+
+// Saving: local draft always, shared db when signed in.
+let db = null, uid = null, user = null, timer = 0, all = {}, names = {}, loadedOwn = false, edited = false;
+window.claude?.hot?.snapshot?.(() => state);
+function save() {
+  edited = true;
+  try { localStorage.setItem("artdir-draft", JSON.stringify(state)); } catch (e) {}
+  clearTimeout(timer); timer = setTimeout(push, 900);
+}
+async function push() {
+  if (SITE) return sitePush();
+  if (!db || !uid) return;
+  try { await db.doc("responses/" + uid).set({ picks: state.picks, notes: state.notes, updated: Date.now() }); $("who").textContent = "Saved to your account"; }
+  catch (e) { $("who").textContent = "Could not save to the team table (saved on this device)"; }
+}
+
+// Team analysis: shared vision, agreement per question, each person's games, how alike people are.
+function teamHTML(people, nm) {
+  const tw = {}; people.forEach(p => weightsOf(all[p].picks, tw));
+  const team = topGames(tw, 12);
+  const rows = Object.values(Q).map(({ q, parent }) => {
+    const ans = people.filter(p => (all[p].picks?.[q.id] || []).length); if (!ans.length) return null;
+    const votes = q.opts.concat([{ id: NONE, label: "None of these" }]).map(o => ({ o, n: ans.filter(p => all[p].picks[q.id].includes(o.id)).length })).filter(v => v.n).sort((a, b) => b.n - a.n);
+    return { q, parent, n: ans.length, lead: votes[0], next: votes[1], agree: votes[0].n / ans.length };
+  }).filter(Boolean).sort((a, b) => b.agree - a.agree || b.n - a.n);
+  const cons = rows.map(r => { const ok = r.n >= 2 && r.agree >= .75, split = r.agree < .5 || (r.next && r.next.n === r.lead.n);
+    return `<tr><td>${esc(r.q.q)}${r.parent ? `<br><small style="color:var(--mute)">after ${esc(r.parent.label)}</small>` : ""}</td><td><b>${esc(r.lead.o.label)}</b>${r.next ? `<br><small style="color:var(--mute)">then ${esc(r.next.o.label)} (${r.next.n})</small>` : ""}</td>
+    <td><span class="agree"><span class="bar"><i style="width:${r.agree * 100}%"></i></span>${Math.round(r.agree * 100)}%</span></td><td class="num">${r.lead.n} of ${r.n}</td>
+    <td>${split ? '<span class="tagx split">Split</span>' : ok ? '<span class="tagx ok">Agreed</span>' : ""}</td></tr>`; }).join("");
+  const agreed = rows.filter(r => r.n >= 2 && r.agree >= .75).length, split = rows.filter(r => r.agree < .5 || (r.next && r.next.n === r.lead.n)).length;
+  const persons = people.map(p => { const w = weightsOf(all[p].picks), l = topGames(w, 6); return `<div class="person"><h4>${esc(nm(p))}</h4>${l.length ? vcards(l, w) : '<p class="empty" style="padding:6px 0">No picks yet.</p>'}</div>`; }).join("");
+  const keys = p => new Set(Object.keys(weightsOf(all[p].picks)));
+  const sim = people.length > 1 ? `<h3>How alike everyone's picks are</h3><p class="intro">Share of picks two people have in common (100% = identical).</p><div class="scroll"><table class="cons"><tr><th></th>${people.map(p => `<th>${esc(nm(p))}</th>`).join("")}</tr>${people.map(a => { const A = keys(a);
+    return `<tr><th>${esc(nm(a))}</th>${people.map(b => { if (a === b) return '<td class="num">–</td>'; const B = keys(b), inter = [...A].filter(k => B.has(k)).length, uni = new Set([...A, ...B]).size; return `<td class="num">${uni ? Math.round(inter / uni * 100) : 0}%</td>`; }).join("")}</tr>`; }).join("")}</table></div>` : "";
+  return `<section class="team"><h2>Team vision</h2><p class="intro">Games that match the most of everyone's picks put together; an option picked by more people counts more.</p>${team.length ? vcards(team, tw) : '<p class="empty">No picks yet.</p>'}
+    <h3>Where the team agrees and splits</h3><p class="intro">${agreed} question${agreed === 1 ? "" : "s"} agreed (75%+ of at least 2 people), ${split} split (no majority or a tie). Agreed rows are settled; split rows are the ones to talk through.</p>
+    <div class="scroll"><table class="cons"><tr><th>Question</th><th>Leading pick</th><th>Agreement</th><th class="num">Votes</th><th></th></tr>${cons}</table></div>
+    ${sim}<h3>Each person's vision</h3>${persons}</section>`;
+}
+
+function renderResults() {
+  const people = Object.keys(all);
+  if (!db) { $("resbody").innerHTML = `<p class="empty">${SITE ? "Add your name and the team passcode on the My picks tab to see the team results." : "Team results need you to be signed in to claude.ai. Your picks are kept on this device for now."}</p>`; return; }
+  if (!people.length) { $("resbody").innerHTML = `<p class="empty">No answers yet. Be the first on the My picks tab.</p>`; return; }
+  const nm = id => names[id] || all[id].name || "Someone";
+  const html = S.map(s => {
+    const blocks = Object.values(Q).filter(x => x.sec === s).map(({ q, parent }) => {
+      const votes = q.opts.concat([{ id: NONE, label: "None of these" }]).map(o => ({ o, who: people.filter(p => (all[p].picks?.[q.id] || []).includes(o.id)) })).filter(v => v.who.length);
+      const notes = people.filter(p => all[p].notes?.[q.id]).map(p => `<li><span>${esc(nm(p))}:</span> ${esc(all[p].notes[q.id])}</li>`).join("");
+      if (!votes.length && !notes) return "";
+      const max = Math.max(1, ...votes.map(v => v.who.length)); votes.sort((a, b) => b.who.length - a.who.length);
+      const rows = votes.map((v, i) => `<div class="row${i === 0 ? " top" : ""}"><b>${esc(v.o.label)}</b><span class="bar"><i style="width:${v.who.length / max * 100}%"></i></span><span>${v.who.length}</span><span class="who">${v.who.map(p => esc(nm(p))).join(", ")}</span></div>`).join("");
+      return `<div class="rq"><h3>${esc(q.q)}</h3>${parent ? `<p class="path">Follow-up to ${esc(parent.label)}</p>` : ""}${rows}${notes ? `<ul class="notes">${notes}</ul>` : ""}</div>`;
+    }).join("");
+    return blocks ? `<section><h2>${esc(s.title)}</h2>${blocks}</section>` : "";
+  }).join("");
+  $("resbody").innerHTML = `<p class="empty" style="padding:24px 0 0">${people.length} ${people.length === 1 ? "person has" : "people have"} answered.</p>` + teamHTML(people, nm) + `<section><h2>Every question</h2></section>` + html;
+}
+
+// Hosted (GitHub Pages) mode: window.SITE.api is a Google Apps Script web app backed by a Sheet.
+const SITE = window.SITE?.api ? window.SITE : null;
+let sid = null, sname = "", spass = "";
+const slugId = n => "n-" + (n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "x");
+async function siteGet(pass) { const r = await fetch(SITE.api + "?pass=" + encodeURIComponent(pass)); return r.json(); }
+async function siteLoad() {
+  try { const d = await siteGet(spass); if (!d.ok) return; all = d.all || {};
+    if (!loadedOwn) { loadedOwn = true; if (all[sid] && !edited) { state = { picks: { ...(all[sid].picks || {}) }, notes: { ...(all[sid].notes || {}) } }; renderPick(); } else if (Object.keys(state.picks).length) push(); }
+    if (!$("results").hidden) renderResults();
+  } catch (e) { $("who").textContent = "Couldn't reach the team results; picks are kept on this device"; }
+}
+async function sitePush() {
+  if (!sid) { $("who").textContent = "Saved on this device. Add your name below to send it to the team"; return; }
+  try { const r = await fetch(SITE.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ pass: spass, id: sid, name: sname, picks: state.picks, notes: state.notes }) });
+    const d = await r.json(); if (!d.ok) throw new Error(d.error);
+    all[sid] = { name: sname, picks: state.picks, notes: state.notes, updated: Date.now() }; $("who").textContent = `Saved as ${sname}`; }
+  catch (e) { $("who").textContent = "Couldn't save to the team results (kept on this device). It retries on your next pick."; }
+}
+function siteJoined() { $("sitetitle").textContent = `Answering as ${sname}`; $("sitehelp").textContent = "Your picks save to the team results as you go. Not you? Type another name and the passcode."; $("who").textContent = `Answering as ${sname}`; }
+async function siteJoin(n, p, quiet) {
+  n = n.trim(); if (!n || !p) { if (!quiet) $("smsg").textContent = "Type your name and the team passcode."; return; }
+  $("sgo").disabled = true; if (!quiet) $("smsg").textContent = "Checking…";
+  try { const d = await siteGet(p); if (!d.ok) { $("smsg").textContent = "That passcode isn't right."; return; }
+    const changed = sid && sid !== slugId(n); sname = n; spass = p; sid = slugId(n); all = d.all || {}; db = "site"; loadedOwn = false;
+    if (changed) { edited = false; state = { picks: {}, notes: {} }; }
+    try { localStorage.setItem("artdir-site", JSON.stringify({ n, p })); } catch (e) {}
+    $("smsg").textContent = all[sid] ? "Welcome back: your saved picks are loaded." : "You're in. Your picks save as you go.";
+    siteJoined(); await siteLoad(); renderPick();
+  } catch (e) { $("smsg").textContent = "Couldn't reach the team results. Check your connection and try again."; }
+  finally { $("sgo").disabled = false; }
+}
+function siteInit() {
+  $("sitebox").hidden = false; $("guestbox").hidden = true;
+  document.querySelector(".foot p").textContent = 'Screenshots: Steam store pages of each game, used as reference only; tap a game name to open its store page. "None of these" plus a note is always a valid answer. Your picks are saved under the name you type, and everyone with the passcode can see the tallies and names on Team results.';
+  $("siteform").addEventListener("submit", e => { e.preventDefault(); siteJoin($("sname").value, $("spass").value); });
+  let saved = null; try { saved = JSON.parse(localStorage.getItem("artdir-site") || "null"); } catch (e) {}
+  if (saved) { $("sname").value = saved.n; siteJoin(saved.n, saved.p, true); } else $("who").textContent = "Add your name below to save to the team";
+  setInterval(() => { if (sid && !$("results").hidden) siteLoad(); }, 30000);
+}
+
+async function connect() {
+  if (SITE) return siteInit();
+  try {
+    [db, user] = await Promise.all([window.claude?.use?.("db"), window.claude?.use?.("user")]);
+    if (!db) { $("who").textContent = "Not signed in: picks are saved on this device only"; return; }
+    uid = user ? await user.id() : null;
+    if (!uid) { $("who").textContent = "Signed out: picks are saved on this device only"; return; }
+    $("guestbox").hidden = true;
+    const me = await user.me?.().catch(() => null);
+    $("who").textContent = me?.name ? `Answering as ${me.name}` : "Signed in";
+    const t = setTimeout(() => { if (!loadedOwn) $("who").textContent += " (still loading saved answers…)"; }, 10000);
+    $("import").hidden = false;
+    db.collection("responses").onSnapshot(async snap => {
+      clearTimeout(t); all = {};
+      snap.docs.forEach(d => { all[d.id] = d.data(); });
+      if (!loadedOwn && !snap.metadata?.fromCache) {
+        loadedOwn = true;
+        if (all[uid] && !edited) { state = { picks: { ...(all[uid].picks || {}) }, notes: { ...(all[uid].notes || {}) } }; renderPick(); }
+        else if (edited || Object.keys(state.picks).length) push();
+      }
+      try { const ps = await user.profiles(Object.keys(all).filter(id => !id.startsWith("guest-"))); for (const id in ps) names[id] = ps[id]?.name || ""; } catch (e) {}
+      guestList(); if (!$("results").hidden) renderResults();
+    }, () => { clearTimeout(t); $("who").textContent = "Could not reach the team table: picks are saved on this device"; });
+  } catch (e) { $("who").textContent = "Picks are saved on this device only"; }
+}
+
+// Answer codes: guests without an account copy their picks as one short code; the owner pastes it in.
+const b64 = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const pipe = async (u8, T) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new T("deflate-raw"))).arrayBuffer());
+async function encode(obj) { const raw = new TextEncoder().encode(JSON.stringify(obj));
+  try { return "RTH1z." + b64(await pipe(raw, CompressionStream)); } catch (e) { return "RTH1." + b64(raw); } }
+async function decode(code) { const m = code.trim().match(/^RTH1(z?)\.([A-Za-z0-9_-]+)$/); if (!m) throw new Error("bad");
+  const u8 = unb64(m[2]); return JSON.parse(new TextDecoder().decode(m[1] ? await pipe(u8, DecompressionStream) : u8)); }
+function cleanPicks(p) { const out = {}; for (const qid in p || {}) { if (!Q[qid] || !Array.isArray(p[qid])) continue;
+  const ok = p[qid].filter(o => o === NONE || Q[qid].q.opts.some(x => x.id === o)); if (ok.length) out[qid] = ok; } return out; }
+try { $("gname").value = localStorage.getItem("artdir-name") || ""; } catch (e) {}
+$("gname").addEventListener("input", () => { try { localStorage.setItem("artdir-name", $("gname").value); } catch (e) {} });
+$("gcopy").onclick = async () => {
+  const n = $("gname").value.trim(); if (!n) { $("gmsg").textContent = "Type your name first."; $("gname").focus(); return; }
+  if (!Object.keys(state.picks).length) { $("gmsg").textContent = "Pick a few options first."; return; }
+  const code = await encode({ n, p: state.picks, t: state.notes }); $("gcode").value = code; $("gcode").hidden = false;
+  $("gcode").select(); $("gmsg").textContent = "If it didn't copy by itself, press Ctrl+C (Cmd+C on Mac) to copy the selected code, then send it.";
+  try { await navigator.clipboard.writeText(code); $("gmsg").textContent = "Copied. Paste it to whoever runs the survey (the code is also shown above)."; } catch (e) {}
+};
+$("impbtn").onclick = async () => {
+  const msg = $("impmsg"); let d; try { d = await decode($("impcode").value); } catch (e) { msg.textContent = "That code doesn't look right. Ask them to copy it again."; return; }
+  const name = String(d.n || "").trim().slice(0, 40), picks = cleanPicks(d.p), notes = {};
+  for (const k in d.t || {}) if (Q[k] && typeof d.t[k] === "string") notes[k] = d.t[k].slice(0, 2000);
+  if (!name || !Object.keys(picks).length) { msg.textContent = "That code has no name or no picks."; return; }
+  const id = "guest-" + (name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "x");
+  $("impbtn").disabled = true;
+  try { await db.doc("responses/" + id).set({ picks, notes, name, guest: true, updated: Date.now() }); $("impcode").value = "";
+    msg.textContent = `Added ${name}: ${Object.keys(picks).length} questions answered.`; }
+  catch (e) { msg.textContent = "Couldn't save it. Only the survey owner can add answers."; }
+  $("impbtn").disabled = false;
+};
+function guestList() { const g = Object.keys(all).filter(id => all[id].guest);
+  $("glist").innerHTML = g.map(id => `<li>${esc(all[id].name)} <small style="color:var(--mute)">${Object.keys(all[id].picks || {}).length} answers</small><button data-gdel="${esc(id)}">Remove</button></li>`).join(""); }
+$("glist").addEventListener("click", async e => { const b = e.target.closest("[data-gdel]"); if (!b) return; const id = b.dataset.gdel;
+  if (!confirm(`Remove ${all[id]?.name || "this teammate"}'s answers from the team results?`)) return;
+  try { await db.doc("responses/" + id).delete(); } catch (e) { $("impmsg").textContent = "Couldn't remove it."; } });
+
+renderPick();
+connect();
+}
+</script>
+</body>
+</html>
